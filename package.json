@@ -1,0 +1,13 @@
+{
+  "name": "dataviewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Earthquake map preview service",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

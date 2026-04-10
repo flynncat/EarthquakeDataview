@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>地震信息预览</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg" as="image" crossorigin />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-topology.png" as="image" crossorigin />
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/three-globe/example/img/night-sky.png" as="image" crossorigin />
+  </head>
+  <body class="globe-mode">
+    <div id="map"></div>
+    <div id="globe"></div>
+
+    <!-- Globe 点击信息卡 -->
+    <div id="globe-card" class="globe-card hidden">
+      <button id="globe-card-close" class="globe-card-close" aria-label="关闭">✕</button>
+      <div id="globe-card-content"></div>
+    </div>
+
+    <section class="overlay top-left">
+      <h1>地震信息地图预览</h1>
+      <p class="sub">3D 地球仪 / Globe.gl / CENC + HKO</p>
+      <div class="controls">
+        <label for="period">时间</label>
+        <select id="period">
+          <option value="1h">近 1 小时</option>
+          <option value="24h">近 24 小时</option>
+          <option value="7d">近 7 天</option>
+          <option value="30d" selected>近 30 天</option>
+          <option value="365d">近 1 年</option>
+          <option value="3y">近 3 年</option>
+          <option value="5y">近 5 年</option>
+          <option value="10y">近 10 年</option>
+          <option value="30y">近 30 年</option>
+          <option value="custom">自定义</option>
+        </select>
+        <button id="refreshBtn">刷新</button>
+        <button id="switchTileBtn" type="button">切换底图</button>
+        <button id="toggleGlobeBtn" type="button">2D 地图</button>
+        <button id="globeDayNightBtn" type="button">夜间</button>
+        <button id="globeHeatmapBtn" type="button">柱状图</button>
+        <button id="globeAutoRotateBtn" type="button">自转</button>
+      </div>
+      <div id="customControls" class="custom-controls hidden">
+        <label for="startTimeInput">起始时间</label>
+        <input id="startTimeInput" type="datetime-local" />
+        <label for="endTimeInput">结束时间</label>
+        <input id="endTimeInput" type="datetime-local" />
+        <div class="custom-controls-row2">
+          <label for="magMinSelect">震级</label>
+          <div class="mag-range-group">
+            <select id="magMinSelect" title="最小震级">
+              <option value="0">不限</option>
+              <option value="2">≥ 2</option>
+              <option value="3">≥ 3</option>
+              <option value="4">≥ 4</option>
+              <option value="5">≥ 5</option>
+              <option value="6">≥ 6</option>
+              <option value="7">≥ 7</option>
+            </select>
+            <span class="mag-range-sep">—</span>
+            <select id="magMaxSelect" title="最大震级">
+              <option value="10">不限</option>
+              <option value="3">≤ 3</option>
+              <option value="4">≤ 4</option>
+              <option value="5">≤ 5</option>
+              <option value="6">≤ 6</option>
+              <option value="9">≤ 9</option>
+            </select>
+          </div>
+          <button id="speedBtn" type="button">1x</button>
+          <button id="playBtn" type="button">播放</button>
+        </div>
+      </div>
+      <div class="meta">
+        <span>更新时间：<strong id="updatedAt">--</strong></span>
+        <span>缓存：<strong id="cacheHit">--</strong></span>
+        <span>数量：<strong id="totalCount">0</strong></span>
+        <span>底图：<strong id="tileProviderName">--</strong></span>
+      </div>
+      <div id="state" class="state loading">加载中...</div>
+    </section>
+
+    <section class="overlay bottom-left list-panel">
+      <h2>最近地震</h2>
+      <ul id="eventList"></ul>
+    </section>
+
+    <section class="overlay bottom-right legend">
+      <h3>震级图例</h3>
+      <div class="legend-item"><span class="dot mag-low"></span>低震级（小/绿）</div>
+      <div class="legend-item"><span class="dot mag-mid"></span>中震级</div>
+      <div class="legend-item"><span class="dot mag-high"></span>高震级（大/红）</div>
+      <p>最近 6 小时地震带辐射动画</p>
+    </section>
+
+    <section id="timelinePanel" class="overlay timeline-panel hidden">
+      <h3>播放时间轴</h3>
+      <div class="timeline-meta">
+        <span id="playCurrentTime">--</span>
+        <span id="playProgress">0%</span>
+      </div>
+      <input id="timelineRange" type="range" min="0" max="1000" step="1" value="1000" />
+      <div class="timeline-ends">
+        <span id="playStartTime">--</span>
+        <span id="playEndTime">--</span>
+      </div>
+    </section>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.30.0/dist/globe.gl.min.js"></script>
+    <script src="/enrichment-links.js"></script>
+    <script src="/app.js"></script>
+  </body>
+  </html>

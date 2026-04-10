@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Runtime cache & data
+.cache/
+public/bootstrap-cache/*.backup.json
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE / Editor
+.cursor/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Misc
+*.tgz
+*.bak
