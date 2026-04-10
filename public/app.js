@@ -371,8 +371,9 @@ function stopPlayback() {
     playbackTimer = null;
   }
   playBtnEl.textContent = "播放";
-  // 清除所有未完成的地图入场动画标记
   animLayer.clearLayers();
+  _animatedEventIds.clear();
+  _pendingAnimationIds.clear();
 }
 
 function fmtTime(iso) {
@@ -1880,6 +1881,21 @@ function initGlobe() {
   if (_globeAutoRotateEnabled) controls.autoRotate = true;
 }
 
+/**
+ * 强制隐藏 Globe 容器内所有残留的 HTML 地震元素。
+ * Globe.gl 的 htmlElementsData([]) 在其 rAF 循环中异步清除 DOM，
+ * 在这个间隙内遮挡剔除回调可能把旧元素的 visibility 重置为可见，
+ * 导致点无法消失。此函数在数据层清除后同步隐藏 DOM，消除竞态。
+ */
+function forceHideGlobeHtmlElements() {
+  const container = document.getElementById("globe");
+  if (!container) return;
+  const elems = container.querySelectorAll("[data-globe-eq]");
+  for (let i = 0; i < elems.length; i++) {
+    elems[i].style.visibility = "hidden";
+  }
+}
+
 /** 将地震数据渲染到 Globe（双层混合：WebGL 全量 + CSS3D 重要地震）*/
 function renderGlobe(events) {
   if (!globeInstance) return;
@@ -1891,6 +1907,9 @@ function renderGlobe(events) {
 
   if (isHexBinMode) {
     globeInstance.htmlElementsData([]);
+    _currentGlobeVisibleIds = new Set();
+    if (_occlusionRetryTimer) { clearTimeout(_occlusionRetryTimer); _occlusionRetryTimer = null; }
+    forceHideGlobeHtmlElements();
     globeInstance.hexBinPointsData(valid);
     globeInstance.enablePointerInteraction(true);
     const sixHoursAgo = Date.now() - 6 * 60 * 60 * 1000;
@@ -1914,8 +1933,17 @@ function renderGlobe(events) {
         (a, b) => (getEventTimeMs(b) || 0) - (getEventTimeMs(a) || 0)
       );
     }
+
+    if (forHtml.length === 0) {
+      globeInstance.htmlElementsData([]);
+      _currentGlobeVisibleIds = new Set();
+      if (_occlusionRetryTimer) { clearTimeout(_occlusionRetryTimer); _occlusionRetryTimer = null; }
+      forceHideGlobeHtmlElements();
+      globeInstance.ringsData([]);
+      return;
+    }
+
     globeInstance.htmlElementsData(forHtml);
-    // 同步更新可见 ID Set，让 updateGlobeOcclusion 能立即过滤掉不在当前时间窗口的旧元素
     _currentGlobeVisibleIds = new Set(forHtml.map(e => e.event_id).filter(Boolean));
     scheduleOcclusionAfterRender();
 
@@ -2029,7 +2057,7 @@ toggleGlobeBtnEl.addEventListener("click", toggleGlobeMode);
 globeHeatmapBtnEl.addEventListener("click", () => {
   isHexBinMode = !isHexBinMode;
   globeHeatmapBtnEl.textContent = isHexBinMode ? "圆点图" : "柱状图";
-  if (globeInstance && lastRenderedEvents.length > 0) {
+  if (globeInstance) {
     renderGlobe(lastRenderedEvents);
   }
 });
